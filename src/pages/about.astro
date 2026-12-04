@@ -1,0 +1,108 @@
+---
+import TmuxShell from '../components/TmuxShell.astro';
+import { ORG_CONFIG } from '../data/org';
+import { getCommunityDoc, getOrgMembers, getOrgOverview, getOrgRepos } from '../lib/github';
+
+const [overview, reposData, membersData, readmeDoc] = await Promise.all([
+  getOrgOverview(),
+  getOrgRepos(),
+  getOrgMembers(),
+  getCommunityDoc('README'),
+]);
+
+const webUrl = overview.blog
+  ? overview.blog.startsWith('http')
+    ? overview.blog
+    : `https://${overview.blog}`
+  : ORG_CONFIG.websiteUrl;
+const webLabel = webUrl.replace(/^https?:\/\//, '').replace(/\/$/, '') || ORG_CONFIG.websiteLabel;
+---
+
+<TmuxShell
+  title="About"
+  description={`About ${ORG_CONFIG.fullName}, server-first architecture, core stack, and release timeline.`}
+  activeWindow={3}
+  canonicalPath="/about"
+>
+  <section aria-labelledby="about-heading" class="about-page">
+    <p class="tmux-prompt">guest@{ORG_CONFIG.slug}:~$ cat README.md</p>
+    <h1 id="about-heading" class="sr-only">About {ORG_CONFIG.fullName}</h1>
+
+    <div class="doc-toolbar">
+      <span>Org: {overview.login} ({ORG_CONFIG.fullName})</span>
+      <a href={overview.htmlUrl} target="_blank" rel="noopener noreferrer" class="tmux-vkey">
+        github.com/{overview.login}
+      </a>
+    </div>
+
+    <div class="about-grid">
+      <div class="about-main">
+        <p class="repos-status-line">
+          <span>source: {readmeDoc.repoPath}</span>
+          <span class="source-badge">[{readmeDoc.source}]</span>
+        </p>
+
+        <article class="md-body" set:html={readmeDoc.html} />
+
+        <div class="member-actions">
+          <a href="/members" class="tmux-vkey">1:members</a>
+          <a href="/repos" class="tmux-vkey">2:repos</a>
+          <a href="/showcase" class="tmux-vkey">4:showcase</a>
+          <a href="/contribute" class="tmux-vkey">5:contribute</a>
+        </div>
+      </div>
+
+      <aside aria-label={`${ORG_CONFIG.name} technical summary`} class="about-aside">
+        <div class="about-card">
+          <p class="tmux-prompt">$ orgctl status --org {overview.login}</p>
+          <div class="gh-stats-grid">
+            <div class="gh-stat-box">
+              <span class="gh-stat-val tabular-nums">{reposData.repos.length}</span>
+              <span class="gh-stat-lbl">Public Org Repos</span>
+            </div>
+            <div class="gh-stat-box">
+              <span class="gh-stat-val tabular-nums">{membersData.members.length}</span>
+              <span class="gh-stat-lbl">Active Maintainers</span>
+            </div>
+            <div class="gh-stat-box">
+              <span class="gh-stat-val tabular-nums">{ORG_CONFIG.founded.slice(0, 4)}</span>
+              <span class="gh-stat-lbl">Founded</span>
+            </div>
+            <div class="gh-stat-box">
+              <span class="gh-stat-val">{reposData.ecosystemRepos.length}</span>
+              <span class="gh-stat-lbl">Ecosystem Repos</span>
+            </div>
+          </div>
+
+          <dl class="about-kv">
+            <div><dt>Location</dt><dd>{overview.location}</dd></div>
+            <div><dt>Website</dt><dd><a href={webUrl} target="_blank" rel="noopener noreferrer">{webLabel}</a></dd></div>
+            <div><dt>Engine</dt><dd>Astro SSR + Pure CSS</dd></div>
+            <div><dt>License</dt><dd>{ORG_CONFIG.license}</dd></div>
+          </dl>
+        </div>
+
+        <div class="about-card">
+          <p class="tmux-prompt">$ stack --core</p>
+          <div class="member-stack">
+            {ORG_CONFIG.coreStack.map((item) => (
+              <span class="member-chip">{item}</span>
+            ))}
+          </div>
+        </div>
+
+        <div class="about-card">
+          <p class="tmux-prompt">$ git log --reverse --oneline</p>
+          <ul class="about-timeline">
+            {ORG_CONFIG.timeline.map((entry) => (
+              <li>
+                <span class="about-hash">{entry.hash}</span>
+                <span>{entry.text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+</TmuxShell>

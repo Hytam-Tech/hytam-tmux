@@ -1,0 +1,17 @@
+---
+import CommunityDocPage from '../components/CommunityDocPage.astro';
+import TmuxShell from '../components/TmuxShell.astro';
+import { ORG_CONFIG } from '../data/org';
+import { getCommunityDoc } from '../lib/github';
+
+const doc = await getCommunityDoc('SECURITY');
+---
+
+<TmuxShell
+  title="Security Policy"
+  description={`Security policy and private vulnerability reporting guidelines for ${ORG_CONFIG.fullName}.`}
+  activeWindow={5}
+  canonicalPath="/security"
+>
+  <CommunityDocPage docKind="SECURITY" doc={doc} />
+</TmuxShell>

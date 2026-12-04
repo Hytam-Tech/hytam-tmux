@@ -1,0 +1,185 @@
+/*
+ * Design tokens for hytam-tmux Terminal Workspace Template.
+ * All 6 themes are verified for >= 4.5:1 text contrast and >= 3.0:1 UI border contrast.
+ */
+
+:root,
+:root.theme-obsidian {
+  color-scheme: dark;
+  --bg: #07060b;
+  --bg-pane: #0d0b14;
+  --bg-elevated: #171422;
+  --fg: #f3f0fa;
+  --fg-muted: #b1a8c9;
+  --accent: #ffffff;
+  --accent-2: #b794ff;
+  --ok: #5eead4;
+  --warn: #f4c16c;
+  --danger: #ff8595;
+  --border: #6f668a;
+  --border-active: #b794ff;
+  --status-bg: #100e18;
+  --status-fg: #ebe6f7;
+  --session-bg: #b794ff;
+  --session-fg: #0a0810;
+  --armed-bg: #f4c16c;
+  --armed-fg: #0a0810;
+  --scrollbar-track: #0d0b14;
+  --scrollbar-thumb: #6f668a;
+
+  /* Spacing & typography tokens */
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius-frame: 0px;
+  --radius-chip: 2px;
+  --z-base: 1;
+  --z-sticky: 10;
+  --z-hints: 20;
+  --z-crt: 40;
+}
+
+:root.theme-obsidian-light {
+  color-scheme: light;
+  --bg: #f4f1fa;
+  --bg-pane: #ffffff;
+  --bg-elevated: #ece7f8;
+  --fg: #161224;
+  --fg-muted: #4e4566;
+  --accent: #161224;
+  --accent-2: #5b21b6;
+  --ok: #0f766e;
+  --warn: #8a4b00;
+  --danger: #b91c1c;
+  --border: #6e6488;
+  --border-active: #5b21b6;
+  --status-bg: #e5dff4;
+  --status-fg: #161224;
+  --session-bg: #5b21b6;
+  --session-fg: #ffffff;
+  --armed-bg: #8a4b00;
+  --armed-fg: #ffffff;
+  --scrollbar-track: #ece7f8;
+  --scrollbar-thumb: #6e6488;
+}
+
+:root.theme-tokyo-night {
+  color-scheme: dark;
+  --bg: #16161e;
+  --bg-pane: #1a1b26;
+  --bg-elevated: #24283b;
+  --fg: #d5defa;
+  --fg-muted: #a7b2db;
+  --accent: #8ab4ff;
+  --accent-2: #9ece6a;
+  --ok: #73daca;
+  --warn: #e0af68;
+  --danger: #ff8aa0;
+  --border: #7782b3;
+  --border-active: #8ab4ff;
+  --status-bg: #1f2335;
+  --status-fg: #d5defa;
+  --session-bg: #9ece6a;
+  --session-fg: #15161e;
+  --armed-bg: #e0af68;
+  --armed-fg: #15161e;
+  --scrollbar-track: #1a1b26;
+  --scrollbar-thumb: #7782b3;
+}
+
+:root.theme-gruvbox {
+  color-scheme: dark;
+  --bg: #1d2021;
+  --bg-pane: #282828;
+  --bg-elevated: #3c3836;
+  --fg: #ebdbb2;
+  --fg-muted: #cfc1a5;
+  --accent: #fe9642;
+  --accent-2: #b8bb26;
+  --ok: #8ec07c;
+  --warn: #fabd2f;
+  --danger: #ff8a7a;
+  --border: #9c8f82;
+  --border-active: #fe9642;
+  --status-bg: #32302f;
+  --status-fg: #ebdbb2;
+  --session-bg: #b8bb26;
+  --session-fg: #1d2021;
+  --armed-bg: #fabd2f;
+  --armed-fg: #1d2021;
+  --scrollbar-track: #282828;
+  --scrollbar-thumb: #9c8f82;
+}
+
+:root.theme-catppuccin {
+  color-scheme: dark;
+  --bg: #181825;
+  --bg-pane: #1e1e2e;
+  --bg-elevated: #313244;
+  --fg: #cdd6f4;
+  --fg-muted: #bac3e0;
+  --accent: #cba6f7;
+  --accent-2: #a6e3a1;
+  --ok: #94e2d5;
+  --warn: #f9e2af;
+  --danger: #f69eb8;
+  --border: #8a90b0;
+  --border-active: #cba6f7;
+  --status-bg: #181825;
+  --status-fg: #cdd6f4;
+  --session-bg: #a6e3a1;
+  --session-fg: #11111b;
+  --armed-bg: #f9e2af;
+  --armed-fg: #11111b;
+  --scrollbar-track: #1e1e2e;
+  --scrollbar-thumb: #8a90b0;
+}
+
+:root.theme-dracula {
+  color-scheme: dark;
+  --bg: #191a23;
+  --bg-pane: #222430;
+  --bg-elevated: #313444;
+  --fg: #f8f8f2;
+  --fg-muted: #c8bcf9;
+  --accent: #ff8ad4;
+  --accent-2: #50fa7b;
+  --ok: #8be9fd;
+  --warn: #f1fa8c;
+  --danger: #ff8585;
+  --border: #878db0;
+  --border-active: #ff8ad4;
+  --status-bg: #1d1e28;
+  --status-fg: #f8f8f2;
+  --session-bg: #50fa7b;
+  --session-fg: #191a23;
+  --armed-bg: #f1fa8c;
+  --armed-fg: #191a23;
+  --scrollbar-track: #222430;
+  --scrollbar-thumb: #878db0;
+}
+
+/* Native browser scrollbar theming without hiding the scrollbar thumb */
+:root {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: auto;
+}
+
+@supports not (scrollbar-color: auto) {
+  .tmux-pane::-webkit-scrollbar,
+  .htop-scroll::-webkit-scrollbar,
+  dialog::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  .tmux-pane::-webkit-scrollbar-track,
+  .htop-scroll::-webkit-scrollbar-track,
+  dialog::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  .tmux-pane::-webkit-scrollbar-thumb,
+  .htop-scroll::-webkit-scrollbar-thumb,
+  dialog::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+  }
+}

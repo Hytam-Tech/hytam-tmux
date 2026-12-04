@@ -1,0 +1,398 @@
+---
+import TmuxShell from '../components/TmuxShell.astro';
+import { ORG_CONFIG } from '../data/org';
+import { getOrgRepos } from '../lib/github';
+
+const reposData = await getOrgRepos();
+const initialScope = reposData.repos.length > 0 ? 'org' : 'all';
+const allLanguages = Array.from(
+  new Set([...reposData.repos, ...reposData.ecosystemRepos].map((r) => r.language)),
+);
+---
+
+<TmuxShell
+  title="Repos"
+  description={`Live public repositories from the ${ORG_CONFIG.login} GitHub organization and companion ecosystem.`}
+  activeWindow={2}
+  canonicalPath="/repos"
+>
+  <section aria-labelledby="repos-heading" class="repos-page">
+    <p class="tmux-prompt">guest@{ORG_CONFIG.slug}:~$ git log --oneline --org={ORG_CONFIG.login}</p>
+    <h1 id="repos-heading" class="sr-only">{ORG_CONFIG.name} Public Repositories</h1>
+
+    <div class="repos-toolbar" role="region" aria-label="Repository display and filter controls">
+      <div role="group" aria-label="Repository view mode" class="members-sort-group">
+        <button type="button" class="tmux-vkey tmux-vkey--armed" data-repo-view="log" aria-pressed="true">
+          git log --oneline
+        </button>
+        <button type="button" class="tmux-vkey" data-repo-view="tree" aria-pressed="false">
+          tree
+        </button>
+      </div>
+
+      <div role="group" aria-label="Repository scope" class="members-sort-group">
+        <button
+          type="button"
+          class={`tmux-vkey${initialScope === 'org' ? ' tmux-vkey--armed' : ''}`}
+          data-repo-scope="org"
+          aria-pressed={initialScope === 'org' ? 'true' : 'false'}
+        >
+          org:{ORG_CONFIG.login}
+        </button>
+        <button
+          type="button"
+          class={`tmux-vkey${initialScope === 'all' ? ' tmux-vkey--armed' : ''}`}
+          data-repo-scope="all"
+          aria-pressed={initialScope === 'all' ? 'true' : 'false'}
+        >
+          all:ecosystem
+        </button>
+      </div>
+
+      <label for="repos-grep-input" class="members-grep">
+        <span class="tmux-muted">grep:</span>
+        <input
+          id="repos-grep-input"
+          type="search"
+          placeholder="search repos or topics..."
+          aria-label="Filter repositories by name, language, or description"
+        />
+      </label>
+
+      <div class="members-sort-group">
+        <button type="button" class="tmux-vkey" data-repo-refresh>
+          Refresh live
+        </button>
+        <a
+          href={`${ORG_CONFIG.githubUrl}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="tmux-vkey"
+        >
+          github.com/{ORG_CONFIG.login}
+        </a>
+      </div>
+    </div>
+
+    <div role="group" aria-label="Filter by programming language" class="members-sort-group" data-lang-filters>
+      <button type="button" class="tmux-vkey tmux-vkey--armed" data-lang-filter="all" aria-pressed="true">
+        all languages
+      </button>
+      {allLanguages.map((lang) => (
+        <button type="button" class="tmux-vkey" data-lang-filter={lang} aria-pressed="false">
+          {lang}
+        </button>
+      ))}
+    </div>
+
+    <p class="repos-status-line" role="status" aria-live="polite" data-repos-status>
+      <span data-repos-count></span>
+      <span class="source-badge" data-repos-source>[{reposData.source}]</span>
+      <span class="tmux-muted tabular-nums" data-repos-updated></span>
+    </p>
+
+    <div class="repo-state-box" data-repos-loading hidden>
+      <p class="tmux-muted">Fetching latest data from the GitHub API for {ORG_CONFIG.login}...</p>
+    </div>
+
+    <div class="repo-state-box repo-state-box--error" data-repos-error hidden>
+      <p class="tmux-danger" data-repos-error-text>Failed to fetch data from the GitHub API.</p>
+      <div class="members-sort-group">
+        <button type="button" class="tmux-vkey" data-repo-retry>Retry</button>
+      </div>
+    </div>
+
+    <div class="repo-state-box" data-repos-empty hidden>
+      <p class="tmux-warn" data-repos-empty-title>
+        No public repositories in github.com/{ORG_CONFIG.login} yet.
+      </p>
+      <p class="tmux-muted">
+        Publish your first organization repository via the GitHub CLI or switch to browse ecosystem repositories.
+      </p>
+      <pre class="repo-code-snippet"><code>gh repo create {ORG_CONFIG.repoFullName} --public --source=. --remote=origin --push</code></pre>
+      <div class="members-sort-group">
+        <button type="button" class="tmux-vkey" data-switch-ecosystem>Browse ecosystem</button>
+        <button type="button" class="tmux-vkey" data-reset-repo-filter hidden>Reset filter</button>
+      </div>
+    </div>
+
+    <ul class="repo-log-list" data-repo-log-list></ul>
+    <ul class="repo-tree-list" data-repo-tree-list hidden></ul>
+
+    <script
+      id="repos-initial-data"
+      type="application/json"
+      is:inline
+      set:html={JSON.stringify({
+        repos: reposData.repos,
+        ecosystemRepos: reposData.ecosystemRepos,
+        source: reposData.source,
+        fetchedAt: reposData.fetchedAt,
+        initialScope,
+        orgLogin: ORG_CONFIG.login,
+        error: reposData.error,
+      })}
+    ></script>
+  </section>
+</TmuxShell>
+
+<script>
+  import type { OrgRepo } from '../data/org';
+
+  interface ReposPayload {
+    repos: OrgRepo[];
+    ecosystemRepos: OrgRepo[];
+    source: string;
+    fetchedAt: string;
+    initialScope?: 'org' | 'all';
+    orgLogin?: string;
+    error?: string | null;
+  }
+
+  const initialEl = document.getElementById('repos-initial-data');
+  const initialState: ReposPayload = initialEl
+    ? JSON.parse(initialEl.textContent || '{}')
+    : { repos: [], ecosystemRepos: [], source: 'curated', fetchedAt: '' };
+
+  let orgRepos: OrgRepo[] = initialState.repos || [];
+  let ecosystemRepos: OrgRepo[] = initialState.ecosystemRepos || [];
+  let dataSource = initialState.source || 'curated';
+  let fetchedAt = initialState.fetchedAt || '';
+  const orgLogin = initialState.orgLogin || 'ORG';
+  let viewMode: 'log' | 'tree' = 'log';
+  let scope: 'org' | 'all' = initialState.initialScope === 'org' ? 'org' : 'all';
+  let activeLang = 'all';
+
+  const logList = document.querySelector<HTMLUListElement>('[data-repo-log-list]');
+  const treeList = document.querySelector<HTMLUListElement>('[data-repo-tree-list]');
+  const countEl = document.querySelector<HTMLElement>('[data-repos-count]');
+  const sourceEl = document.querySelector<HTMLElement>('[data-repos-source]');
+  const updatedEl = document.querySelector<HTMLElement>('[data-repos-updated]');
+  const loadingBox = document.querySelector<HTMLElement>('[data-repos-loading]');
+  const errorBox = document.querySelector<HTMLElement>('[data-repos-error]');
+  const errorText = document.querySelector<HTMLElement>('[data-repos-error-text]');
+  const emptyBox = document.querySelector<HTMLElement>('[data-repos-empty]');
+  const emptyTitle = document.querySelector<HTMLElement>('[data-repos-empty-title]');
+  const switchEcoBtn = document.querySelector<HTMLButtonElement>('[data-switch-ecosystem]');
+  const resetFilterBtn = document.querySelector<HTMLButtonElement>('[data-reset-repo-filter]');
+  const grepInput = document.getElementById('repos-grep-input') as HTMLInputElement | null;
+  const refreshBtn = document.querySelector<HTMLButtonElement>('[data-repo-refresh]');
+  const retryBtn = document.querySelector<HTMLButtonElement>('[data-repo-retry]');
+
+  function createLogItem(repo: OrgRepo): HTMLLIElement {
+    const li = document.createElement('li');
+    li.className = 'repo-log-item';
+
+    const head = document.createElement('div');
+    head.className = 'repo-head';
+
+    const dateSpan = document.createElement('span');
+    dateSpan.className = 'repo-date tabular-nums';
+    dateSpan.textContent = repo.updatedAt.slice(0, 10);
+
+    const nameLink = document.createElement('a');
+    nameLink.href = repo.htmlUrl;
+    nameLink.target = '_blank';
+    nameLink.rel = 'noopener noreferrer';
+    nameLink.className = 'repo-name';
+    nameLink.textContent = repo.fullName;
+
+    const langChip = document.createElement('span');
+    langChip.className = 'member-chip';
+    langChip.textContent = repo.language;
+
+    const scopeChip = document.createElement('span');
+    scopeChip.className = 'member-chip';
+    scopeChip.textContent = `[${repo.scope}]`;
+
+    const starsSpan = document.createElement('span');
+    starsSpan.className = 'repo-stars tabular-nums';
+    starsSpan.textContent = `★ ${repo.stargazersCount}`;
+
+    head.append(dateSpan, nameLink, langChip, scopeChip, starsSpan);
+
+    const desc = document.createElement('p');
+    desc.className = 'repo-desc';
+    desc.textContent = repo.description;
+
+    li.append(head, desc);
+
+    if (repo.homepageUrl) {
+      const linkLine = document.createElement('p');
+      linkLine.className = 'repo-desc';
+      const siteLink = document.createElement('a');
+      siteLink.href = repo.homepageUrl;
+      siteLink.target = '_blank';
+      siteLink.rel = 'noopener noreferrer';
+      siteLink.textContent = repo.homepageUrl;
+      linkLine.append('Demo: ', siteLink);
+      li.appendChild(linkLine);
+    }
+
+    return li;
+  }
+
+  function createTreeItem(repo: OrgRepo, isLast: boolean): HTMLLIElement {
+    const li = document.createElement('li');
+    li.className = 'repo-tree-row';
+
+    const prefix = document.createElement('span');
+    prefix.className = 'repo-tree-branch';
+    prefix.setAttribute('aria-hidden', 'true');
+    prefix.textContent = isLast ? '└──' : '├──';
+
+    const link = document.createElement('a');
+    link.href = repo.htmlUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.className = 'repo-name';
+    link.textContent = repo.fullName;
+
+    const lang = document.createElement('span');
+    lang.className = 'member-chip';
+    lang.textContent = repo.language;
+
+    const desc = document.createElement('span');
+    desc.className = 'tmux-muted';
+    desc.textContent = repo.description;
+
+    li.append(prefix, link, lang, desc);
+    return li;
+  }
+
+  function render(): void {
+    const basePool = scope === 'org' ? orgRepos : [...orgRepos, ...ecosystemRepos];
+    const query = (grepInput?.value || '').trim().toLowerCase();
+
+    const filtered = basePool.filter((repo) => {
+      const langOk = activeLang === 'all' || repo.language === activeLang;
+      const hay = `${repo.name} ${repo.fullName} ${repo.description} ${repo.language} ${repo.topics.join(' ')}`.toLowerCase();
+      const queryOk = !query || hay.includes(query);
+      return langOk && queryOk;
+    });
+
+    if (countEl) {
+      countEl.textContent = `Showing ${filtered.length} ${filtered.length === 1 ? 'repository' : 'repositories'} (scope: ${scope === 'org' ? `org:${orgLogin}` : 'all:ecosystem'})`;
+    }
+    if (sourceEl) {
+      sourceEl.textContent = `[${dataSource}]`;
+    }
+    if (updatedEl && fetchedAt) {
+      updatedEl.textContent = `synced: ${fetchedAt.slice(0, 19).replace('T', ' ')} UTC`;
+    }
+
+    if (logList) logList.innerHTML = '';
+    if (treeList) treeList.innerHTML = '';
+
+    if (filtered.length === 0) {
+      if (emptyBox) emptyBox.hidden = false;
+      if (logList) logList.hidden = true;
+      if (treeList) treeList.hidden = true;
+
+      const hasActiveFilters = Boolean(query) || activeLang !== 'all';
+      if (emptyTitle) {
+        emptyTitle.textContent =
+          scope === 'org' && orgRepos.length === 0 && !hasActiveFilters
+            ? `No public repositories in github.com/${orgLogin} yet.`
+            : 'No repositories match the active filters.';
+      }
+      if (switchEcoBtn) switchEcoBtn.hidden = scope !== 'org';
+      if (resetFilterBtn) resetFilterBtn.hidden = !hasActiveFilters;
+      return;
+    }
+
+    if (emptyBox) emptyBox.hidden = true;
+    if (logList) logList.hidden = viewMode !== 'log';
+    if (treeList) treeList.hidden = viewMode !== 'tree';
+
+    filtered.forEach((repo, idx) => {
+      logList?.appendChild(createLogItem(repo));
+      treeList?.appendChild(createTreeItem(repo, idx === filtered.length - 1));
+    });
+  }
+
+  function syncButtonState(selector: string, attr: string, value: string): void {
+    document.querySelectorAll<HTMLButtonElement>(selector).forEach((btn) => {
+      const active = btn.getAttribute(attr) === value;
+      btn.classList.toggle('tmux-vkey--armed', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  async function refreshLive(): Promise<void> {
+    if (loadingBox) loadingBox.hidden = false;
+    if (errorBox) errorBox.hidden = true;
+    if (refreshBtn) refreshBtn.disabled = true;
+
+    try {
+      const res = await fetch('/api/github.json?fresh=1', { headers: { Accept: 'application/json' } });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const payload = (await res.json()) as ReposPayload;
+      orgRepos = payload.repos || [];
+      ecosystemRepos = payload.ecosystemRepos || [];
+      dataSource = payload.source || 'live';
+      fetchedAt = payload.fetchedAt || new Date().toISOString();
+      if (payload.error && errorBox && errorText) {
+        errorText.textContent = `API warning: ${payload.error}. Showing fallback data.`;
+        errorBox.hidden = false;
+      }
+      render();
+    } catch (err) {
+      if (errorBox && errorText) {
+        errorText.textContent =
+          err instanceof Error ? `Failed to sync with the GitHub API: ${err.message}` : 'Failed to reach the server.';
+        errorBox.hidden = false;
+      }
+    } finally {
+      if (loadingBox) loadingBox.hidden = true;
+      if (refreshBtn) refreshBtn.disabled = false;
+    }
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-repo-view]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      viewMode = (btn.dataset.repoView as 'log' | 'tree') || 'log';
+      syncButtonState('[data-repo-view]', 'data-repo-view', viewMode);
+      render();
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-repo-scope]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      scope = (btn.dataset.repoScope as 'org' | 'all') || 'all';
+      syncButtonState('[data-repo-scope]', 'data-repo-scope', scope);
+      render();
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-lang-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeLang = btn.dataset.langFilter || 'all';
+      syncButtonState('[data-lang-filter]', 'data-lang-filter', activeLang);
+      render();
+    });
+  });
+
+  grepInput?.addEventListener('input', render);
+
+  switchEcoBtn?.addEventListener('click', () => {
+    scope = 'all';
+    syncButtonState('[data-repo-scope]', 'data-repo-scope', 'all');
+    render();
+  });
+
+  resetFilterBtn?.addEventListener('click', () => {
+    if (grepInput) grepInput.value = '';
+    activeLang = 'all';
+    syncButtonState('[data-lang-filter]', 'data-lang-filter', 'all');
+    render();
+  });
+
+  refreshBtn?.addEventListener('click', () => void refreshLive());
+  retryBtn?.addEventListener('click', () => void refreshLive());
+  document.addEventListener('tmux:refresh', () => void refreshLive());
+
+  render();
+</script>

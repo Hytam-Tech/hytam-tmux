@@ -1,0 +1,246 @@
+---
+import ShowcaseDiagram from '../components/ShowcaseDiagram.astro';
+import TmuxShell from '../components/TmuxShell.astro';
+import { ORG_CONFIG, SHOWCASE_ITEMS } from '../data/org';
+
+const categories = ['all', 'web', 'systems', 'design'] as const;
+---
+
+<TmuxShell
+  title="Showcase"
+  description={`Catalog of design systems, terminal workspaces, and projects from ${ORG_CONFIG.fullName}.`}
+  activeWindow={4}
+  canonicalPath="/showcase"
+>
+  <section aria-labelledby="showcase-heading" class="showcase-page">
+    <p class="tmux-prompt">guest@{ORG_CONFIG.slug}:~$ ls -la ~/showcase</p>
+    <h1 id="showcase-heading" class="sr-only">{ORG_CONFIG.name} Projects and Design Systems Showcase</h1>
+
+    <div class="showcase-toolbar" role="region" aria-label="Filter showcase categories">
+      <div role="group" aria-label={`${ORG_CONFIG.name} project categories`} class="members-sort-group">
+        <span class="tmux-muted">grep:</span>
+        {categories.map((cat) => (
+          <button
+            type="button"
+            class={`tmux-vkey${cat === 'all' ? ' tmux-vkey--armed' : ''}`}
+            data-showcase-cat={cat}
+            aria-pressed={cat === 'all' ? 'true' : 'false'}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+      <span class="tmux-muted tabular-nums" data-showcase-count>
+        {SHOWCASE_ITEMS.length} / {SHOWCASE_ITEMS.length} items
+      </span>
+    </div>
+
+    <div class="repo-state-box" data-showcase-empty hidden>
+      <p class="tmux-warn">No showcase items in this category yet.</p>
+      <div>
+        <button type="button" class="tmux-vkey" data-showcase-reset>Show all</button>
+      </div>
+    </div>
+
+    <ul class="showcase-grid" data-showcase-grid>
+      {SHOWCASE_ITEMS.map((item, idx) => (
+        <li class="showcase-card" data-showcase-item data-cat={item.category} data-idx={idx}>
+          <button
+            type="button"
+            class="showcase-btn"
+            data-open-lightbox={idx}
+            aria-label={`Open detail preview: ${item.title}`}
+          >
+            <div class="showcase-frame">
+              <ShowcaseDiagram diagramId={item.diagramId} title={item.title} />
+            </div>
+            <div class="showcase-caption">
+              <div class="showcase-caption-head">
+                <span class="showcase-num tabular-nums">{item.num}</span>
+                <span class="showcase-title">{item.title}</span>
+                <span class="member-chip">{item.category}</span>
+              </div>
+              <p class="showcase-summary">{item.summary}</p>
+            </div>
+          </button>
+        </li>
+      ))}
+    </ul>
+
+    <dialog id="showcase-lightbox" closedby="any" aria-labelledby="lightbox-title">
+      <div class="tmux-dialog-head">
+        <h1 id="lightbox-title" class="tmux-dialog-title" data-lb-title>Showcase Preview</h1>
+        <form method="dialog">
+          <button type="submit" class="tmux-vkey" autofocus aria-label="Close showcase preview">
+            Close [Esc]
+          </button>
+        </form>
+      </div>
+
+      <div class="showcase-lightbox-frame" data-lb-visual></div>
+
+      <p data-lb-summary></p>
+
+      <div class="member-stack" data-lb-stack></div>
+
+      <div class="showcase-lightbox-meta">
+        <div class="members-sort-group">
+          <button type="button" class="tmux-vkey" data-lb-prev aria-label="Previous item">
+            &lt; Previous
+          </button>
+          <button type="button" class="tmux-vkey" data-lb-next aria-label="Next item">
+            Next &gt;
+          </button>
+        </div>
+
+        <a
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="tmux-vkey"
+          data-lb-link
+          hidden
+        >
+          Open link
+        </a>
+      </div>
+    </dialog>
+
+    <script
+      id="showcase-data"
+      type="application/json"
+      is:inline
+      set:html={JSON.stringify(SHOWCASE_ITEMS)}
+    ></script>
+  </section>
+</TmuxShell>
+
+<script>
+  import type { ShowcaseItem } from '../data/org';
+
+  const dataEl = document.getElementById('showcase-data');
+  const items: ShowcaseItem[] = dataEl ? JSON.parse(dataEl.textContent || '[]') : [];
+
+  const catBtns = document.querySelectorAll<HTMLButtonElement>('[data-showcase-cat]');
+  const cardEls = Array.from(document.querySelectorAll<HTMLLIElement>('[data-showcase-item]'));
+  const countEl = document.querySelector<HTMLElement>('[data-showcase-count]');
+  const emptyBox = document.querySelector<HTMLElement>('[data-showcase-empty]');
+  const resetBtn = document.querySelector<HTMLButtonElement>('[data-showcase-reset]');
+
+  const lightbox = document.getElementById('showcase-lightbox') as HTMLDialogElement | null;
+  const lbTitle = document.querySelector<HTMLElement>('[data-lb-title]');
+  const lbVisual = document.querySelector<HTMLElement>('[data-lb-visual]');
+  const lbSummary = document.querySelector<HTMLElement>('[data-lb-summary]');
+  const lbStack = document.querySelector<HTMLElement>('[data-lb-stack]');
+  const lbLink = document.querySelector<HTMLAnchorElement>('[data-lb-link]');
+  const lbPrev = document.querySelector<HTMLButtonElement>('[data-lb-prev]');
+  const lbNext = document.querySelector<HTMLButtonElement>('[data-lb-next]');
+
+  let activeIdx = 0;
+
+  if (lightbox) {
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e: PointerEvent) => {
+        const r = lightbox.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      lightbox.addEventListener('pointerdown', (e) => {
+        pressedOutside = outside(e);
+      });
+      lightbox.addEventListener('pointerup', (e) => {
+        if (pressedOutside && outside(e)) lightbox.close();
+        pressedOutside = false;
+      });
+    }
+    lightbox.addEventListener('close', () => {
+      lightbox.returnValue = '';
+    });
+  }
+
+  function filterCategory(cat: string): void {
+    catBtns.forEach((btn) => {
+      const active = btn.dataset.showcaseCat === cat;
+      btn.classList.toggle('tmux-vkey--armed', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    let visible = 0;
+    cardEls.forEach((card) => {
+      const show = cat === 'all' || card.dataset.cat === cat;
+      card.hidden = !show;
+      if (show) visible++;
+    });
+
+    if (countEl) {
+      countEl.textContent = `${visible} / ${cardEls.length} items`;
+    }
+    if (emptyBox) {
+      emptyBox.hidden = visible > 0;
+    }
+  }
+
+  function renderLightbox(idx: number): void {
+    if (!items.length || !lightbox) return;
+    activeIdx = ((idx % items.length) + items.length) % items.length;
+    const item = items[activeIdx];
+    const sourceSvg = cardEls[activeIdx]?.querySelector('.showcase-svg');
+
+    if (lbTitle) lbTitle.textContent = `${item.num} - ${item.title}`;
+    if (lbSummary) lbSummary.textContent = item.summary;
+    if (lbVisual) {
+      lbVisual.innerHTML = '';
+      if (sourceSvg) {
+        lbVisual.appendChild(sourceSvg.cloneNode(true));
+      }
+    }
+    if (lbStack) {
+      lbStack.innerHTML = '';
+      for (const s of item.stack) {
+        const chip = document.createElement('span');
+        chip.className = 'member-chip';
+        chip.textContent = s;
+        lbStack.appendChild(chip);
+      }
+    }
+    if (lbLink) {
+      if (item.url) {
+        lbLink.href = item.url;
+        lbLink.textContent = item.urlLabel || 'Open link';
+        lbLink.hidden = false;
+      } else {
+        lbLink.hidden = true;
+      }
+    }
+  }
+
+  function openLightbox(idx: number): void {
+    if (!lightbox) return;
+    renderLightbox(idx);
+    if (!lightbox.open) lightbox.showModal();
+  }
+
+  catBtns.forEach((btn) => {
+    btn.addEventListener('click', () => filterCategory(btn.dataset.showcaseCat || 'all'));
+  });
+  resetBtn?.addEventListener('click', () => filterCategory('all'));
+
+  document.querySelectorAll<HTMLButtonElement>('[data-open-lightbox]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      openLightbox(Number(btn.dataset.openLightbox || 0));
+    });
+  });
+
+  lbPrev?.addEventListener('click', () => renderLightbox(activeIdx - 1));
+  lbNext?.addEventListener('click', () => renderLightbox(activeIdx + 1));
+
+  lightbox?.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      renderLightbox(activeIdx - 1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      renderLightbox(activeIdx + 1);
+    }
+  });
+</script>

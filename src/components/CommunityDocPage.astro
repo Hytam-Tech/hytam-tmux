@@ -1,0 +1,133 @@
+---
+import type { CommunityDocResult } from '../lib/github';
+import { ORG_CONFIG } from '../data/org';
+
+interface Props {
+  docKind: 'CONTRIBUTING' | 'SECURITY';
+  doc: CommunityDocResult;
+}
+
+const { docKind, doc } = Astro.props;
+const isContrib = docKind === 'CONTRIBUTING';
+const commandLine = isContrib
+  ? `guest@${ORG_CONFIG.slug}:~$ cat .github/CONTRIBUTING.md`
+  : `guest@${ORG_CONFIG.slug}:~$ cat .github/SECURITY.md`;
+---
+
+<section aria-labelledby="doc-heading" class="contribute-page">
+  <p class="tmux-prompt">{commandLine}</p>
+  <h1 id="doc-heading" class="sr-only">
+    {isContrib ? `${ORG_CONFIG.name} Contribution Guide` : `${ORG_CONFIG.name} Security Policy`}
+  </h1>
+
+  <div class="doc-toolbar">
+    <nav aria-label={`${ORG_CONFIG.name} community documents`} class="members-sort-group">
+      <a
+        href="/contribute"
+        aria-current={isContrib ? 'page' : undefined}
+        class={`tmux-vkey${isContrib ? ' tmux-vkey--armed' : ''}`}
+      >
+        CONTRIBUTING.md
+      </a>
+      <a
+        href="/security"
+        aria-current={!isContrib ? 'page' : undefined}
+        class={`tmux-vkey${!isContrib ? ' tmux-vkey--armed' : ''}`}
+      >
+        SECURITY.md
+      </a>
+    </nav>
+
+    <div class="members-sort-group">
+      <a href={ORG_CONFIG.githubUrl} target="_blank" rel="noopener noreferrer" class="tmux-vkey">
+        GitHub Organization
+      </a>
+      <a
+        href={`${ORG_CONFIG.githubUrl}/.github/security/advisories/new`}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="tmux-vkey"
+      >
+        Report a Vulnerability (Private)
+      </a>
+    </div>
+  </div>
+
+  <div class="about-grid">
+    <div class="about-main">
+      <p class="repos-status-line">
+        <span>source: {doc.repoPath}</span>
+        <span class="source-badge">[{doc.source}]</span>
+      </p>
+
+      <article class="md-body" set:html={doc.html} />
+
+      <div class="about-card">
+        <p class="tmux-prompt">$ contrib --ideas</p>
+        <ul class="about-timeline">
+          <li>
+            <span class="about-hash">ui</span>
+            <span>Add new WCAG-AA terminal themes, refine keyboard navigation, or extend the command palette (:)</span>
+          </li>
+          <li>
+            <span class="about-hash">ts</span>
+            <span>Strengthen the GitHub API sync module, server cache, or regression checks for /api/github.json</span>
+          </li>
+          <li>
+            <span class="about-hash">doc</span>
+            <span>Expand organization .github documentation (profile/README.md, CONTRIBUTING.md, SECURITY.md)</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="member-actions">
+        <a href={ORG_CONFIG.githubUrl} target="_blank" rel="noopener noreferrer" class="tmux-vkey">
+          Open github.com/{ORG_CONFIG.login}
+        </a>
+        <a href="/repos" class="tmux-vkey">2:repos</a>
+        <a href="/about" class="tmux-vkey">3:about</a>
+      </div>
+    </div>
+
+    <aside aria-label="Contribution checks and repository rules" class="about-aside">
+      <div class="about-card">
+        <p class="tmux-prompt">$ npm run check --required</p>
+        <ul class="about-timeline">
+          <li><span class="about-hash">01</span><span>npx astro check (0 errors)</span></li>
+          <li><span class="about-hash">02</span><span>npm run build (SSR bundle clean)</span></li>
+          <li><span class="about-hash">03</span><span>WCAG AA contrast verified across all 6 themes</span></li>
+          <li><span class="about-hash">04</span><span>Clear commit prefixes: feat / fix / docs / refactor</span></li>
+        </ul>
+      </div>
+
+      <div class="about-card">
+        <p class="tmux-prompt">$ git clone --quickstart</p>
+        <pre class="repo-code-snippet"><code>git clone https://github.com/{ORG_CONFIG.repoFullName}.git
+npm install
+npm run dev</code></pre>
+      </div>
+
+      <div class="about-card">
+        <p class="tmux-prompt">$ contrib --rules</p>
+        <dl class="about-kv">
+          <div><dt>Default branch</dt><dd>{ORG_CONFIG.defaultBranch}</dd></div>
+          <div><dt>Runtime</dt><dd>Node.js 22+</dd></div>
+          <div><dt>License</dt><dd>{ORG_CONFIG.license}</dd></div>
+          <div><dt>Security</dt><dd>Private Advisory Only</dd></div>
+        </dl>
+      </div>
+
+      <div class="about-card">
+        <p class="tmux-prompt">$ gh label list</p>
+        <div class="member-stack">
+          <span class="member-chip">good-first-issue</span>
+          <span class="member-chip">bug</span>
+          <span class="member-chip">enhancement</span>
+          <span class="member-chip">accessibility</span>
+          <span class="member-chip">tmux-ui</span>
+          <span class="member-chip">docs</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>

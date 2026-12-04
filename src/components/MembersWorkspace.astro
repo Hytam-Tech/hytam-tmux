@@ -1,0 +1,394 @@
+---
+import { ORG_CONFIG, type OrgMember } from '../data/org';
+import type { DataSource } from '../lib/github';
+
+interface Props {
+  members: OrgMember[];
+  source: DataSource;
+  selectedHandle?: string;
+}
+
+const { members, source, selectedHandle } = Astro.props;
+const activeMember =
+  members.find((m) => m.handle.toLowerCase() === (selectedHandle || '').toLowerCase()) || members[0];
+const maxRepos = Math.max(1, ...members.map((m) => m.publicRepos));
+---
+
+<section aria-labelledby="members-heading" class="members-page">
+  <p class="tmux-prompt">guest@{ORG_CONFIG.slug}:~$ htop -u {ORG_CONFIG.slug}-team</p>
+  <h1 id="members-heading" class="sr-only">{ORG_CONFIG.name} Maintainers and Contributors</h1>
+
+  <div class="members-toolbar" role="region" aria-label="Filter and sort members">
+    <label for="members-grep-input" class="members-grep">
+      <span class="tmux-muted">grep:</span>
+      <input
+        id="members-grep-input"
+        type="search"
+        placeholder="search handle, stack, role..."
+        aria-label="Filter members by handle, stack, or role"
+      />
+    </label>
+
+    <div role="group" aria-label="Sort members table" class="members-sort-group">
+      <span class="tmux-muted">sort -k:</span>
+      <button type="button" class="tmux-vkey tmux-vkey--armed" data-sort-key="pid" aria-pressed="true">
+        PID ↑
+      </button>
+      <button type="button" class="tmux-vkey" data-sort-key="user" aria-pressed="false">
+        USER
+      </button>
+      <button type="button" class="tmux-vkey" data-sort-key="repos" aria-pressed="false">
+        REPOS
+      </button>
+    </div>
+
+    <div role="group" aria-label="Profile display mode" class="members-sort-group">
+      <button type="button" class="tmux-vkey tmux-vkey--armed" data-detail-mode="profile" aria-pressed="true">
+        cat profile.txt
+      </button>
+      <button type="button" class="tmux-vkey" data-detail-mode="neofetch" aria-pressed="false">
+        neofetch
+      </button>
+    </div>
+  </div>
+
+  <div class="members-grid">
+    <div class="members-list-pane">
+      <p class="htop-header" data-htop-summary>
+        Tasks: {members.length} active ({members.length} shown) | Org: {ORG_CONFIG.login} | Source: [{source}]
+      </p>
+
+      <div tabindex="0" role="region" aria-labelledby="htop-table-caption" class="htop-scroll">
+        <table class="htop-table">
+          <caption id="htop-table-caption" class="sr-only">
+            {ORG_CONFIG.name} GitHub organization maintainers and public members
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">PID</th>
+              <th scope="col">USER</th>
+              <th scope="col">REPOS</th>
+              <th scope="col">ROLE</th>
+              <th scope="col">COMMAND</th>
+            </tr>
+          </thead>
+          <tbody data-htop-tbody>
+            {members.map((m) => {
+              const isSelected = m.handle === activeMember.handle;
+              return (
+                <tr
+                  class={isSelected ? 'htop-row--selected' : ''}
+                  data-member-row
+                  data-handle={m.handle}
+                  data-pid={m.pid}
+                  data-repos={m.publicRepos}
+                  data-search={`${m.handle} ${m.name} ${m.role} ${m.stack.join(' ')} ${m.bio}`.toLowerCase()}
+                >
+                  <td class="htop-num tabular-nums" data-label="PID">{m.pid}</td>
+                  <td class="htop-user" data-label="USER">
+                    <a
+                      href={`/members/${m.handle}`}
+                      aria-current={isSelected ? 'true' : undefined}
+                      data-select-member={m.handle}
+                    >
+                      {m.handle}
+                    </a>
+                  </td>
+                  <td class="tabular-nums" data-label="REPOS">
+                    <span>{m.publicRepos}</span>
+                    <progress
+                      value={m.publicRepos}
+                      max={maxRepos}
+                      aria-label={`${m.publicRepos} public repositories`}
+                      class="htop-meter"
+                    ></progress>
+                  </td>
+                  <td data-label="ROLE">{m.role}</td>
+                  <td class="htop-cmd" data-label="COMMAND">
+                    [{m.stack.slice(0, 3).join(', ')}] {m.bio}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="repo-state-box" data-members-empty hidden>
+        <p class="tmux-warn">No members match your search query.</p>
+        <div>
+          <button type="button" class="tmux-vkey" data-reset-member-filter>Reset filter</button>
+        </div>
+      </div>
+
+      <div class="htop-footer">
+        <span>Profile data synced from the GitHub API ({source}).</span>
+        <span>Additional members appear automatically when their {ORG_CONFIG.login} organization membership is set to public on GitHub.</span>
+      </div>
+    </div>
+
+    <aside class="member-detail" aria-label="Selected profile details">
+      <div data-view-profile>
+        <div class="member-card-head">
+          <img
+            src={activeMember.avatarUrl}
+            alt={`Profile photo of ${activeMember.name} (@${activeMember.handle})`}
+            width="64"
+            height="64"
+            class="member-avatar-img"
+            data-detail-avatar
+          />
+          <div>
+            <h2 class="member-name" data-detail-name>{activeMember.name} (@{activeMember.handle})</h2>
+            <p class="member-role" data-detail-role>{activeMember.role} - {activeMember.location}</p>
+            <p class="tmux-muted tabular-nums" data-detail-stats>
+              Public repos: {activeMember.publicRepos} | Followers: {activeMember.followers}
+            </p>
+          </div>
+        </div>
+
+        <blockquote class="member-bio" data-detail-bio>{activeMember.bio}</blockquote>
+
+        <div>
+          <p class="tmux-prompt">$ stack --tools</p>
+          <div class="member-stack" data-detail-stack>
+            {activeMember.stack.map((tech) => (
+              <span class="member-chip">{tech}</span>
+            ))}
+          </div>
+        </div>
+
+        <div class="member-actions">
+          <a
+            href={activeMember.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="tmux-vkey"
+            data-detail-github
+          >
+            GitHub @{activeMember.handle}
+          </a>
+          <a
+            href={activeMember.websiteUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="tmux-vkey"
+            data-detail-web
+          >
+            Website
+          </a>
+          <a href="/repos" class="tmux-vkey">2:repos</a>
+          <a href="/contribute" class="tmux-vkey">5:contribute</a>
+        </div>
+      </div>
+
+      <div data-view-neofetch hidden>
+        <p class="tmux-prompt">$ neofetch --user {activeMember.handle}</p>
+        <div class="neofetch-grid">
+          <pre aria-hidden="true" class="neofetch-logo">{ORG_CONFIG.neofetchAscii}</pre>
+          <dl class="neofetch-specs">
+            <div><dt>User</dt><dd data-nf-user>{activeMember.handle}@{ORG_CONFIG.slug}</dd></div>
+            <div><dt>Org</dt><dd>{ORG_CONFIG.login} ({ORG_CONFIG.fullName})</dd></div>
+            <div><dt>Role</dt><dd data-nf-role>{activeMember.role}</dd></div>
+            <div><dt>Location</dt><dd data-nf-loc>{activeMember.location}</dd></div>
+            <div><dt>Repos</dt><dd class="tabular-nums" data-nf-repos>{activeMember.publicRepos}</dd></div>
+            <div><dt>OS</dt><dd data-nf-os>{activeMember.os}</dd></div>
+            <div><dt>Shell</dt><dd data-nf-shell>{activeMember.shell}</dd></div>
+            <div><dt>Editor</dt><dd data-nf-editor>{activeMember.editor}</dd></div>
+          </dl>
+        </div>
+        <div class="neofetch-swatches" aria-hidden="true">
+          <span class="swatch swatch--1"></span>
+          <span class="swatch swatch--2"></span>
+          <span class="swatch swatch--3"></span>
+          <span class="swatch swatch--4"></span>
+          <span class="swatch swatch--5"></span>
+          <span class="swatch swatch--6"></span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script
+    id="members-data"
+    type="application/json"
+    is:inline
+    set:html={JSON.stringify({ members, orgLogin: ORG_CONFIG.login, orgSlug: ORG_CONFIG.slug })}
+  ></script>
+</section>
+
+<script>
+  import type { OrgMember } from '../data/org';
+
+  interface MembersPayload {
+    members: OrgMember[];
+    orgLogin: string;
+    orgSlug: string;
+  }
+
+  const dataEl = document.getElementById('members-data');
+  const payload: MembersPayload = dataEl
+    ? JSON.parse(dataEl.textContent || '{}')
+    : { members: [], orgLogin: 'ORG', orgSlug: 'org' };
+  const members: OrgMember[] = payload.members || [];
+  const orgLogin = payload.orgLogin || 'ORG';
+  const orgSlug = payload.orgSlug || 'org';
+  const byHandle = new Map(members.map((m) => [m.handle.toLowerCase(), m]));
+
+  const grepInput = document.getElementById('members-grep-input') as HTMLInputElement | null;
+  const tbody = document.querySelector<HTMLTableSectionElement>('[data-htop-tbody]');
+  const emptyBox = document.querySelector<HTMLElement>('[data-members-empty]');
+  const resetBtn = document.querySelector<HTMLButtonElement>('[data-reset-member-filter]');
+  const summaryEl = document.querySelector<HTMLElement>('[data-htop-summary]');
+  const sortBtns = document.querySelectorAll<HTMLButtonElement>('[data-sort-key]');
+  const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-detail-mode]');
+  const profileView = document.querySelector<HTMLElement>('[data-view-profile]');
+  const neofetchView = document.querySelector<HTMLElement>('[data-view-neofetch]');
+
+  let currentSort: 'pid' | 'user' | 'repos' = 'pid';
+  let sortAsc = true;
+
+  function selectMember(handle: string): void {
+    const m = byHandle.get(handle.toLowerCase());
+    if (!m) return;
+
+    document.querySelectorAll<HTMLTableRowElement>('[data-member-row]').forEach((row) => {
+      const match = (row.dataset.handle || '').toLowerCase() === m.handle.toLowerCase();
+      row.classList.toggle('htop-row--selected', match);
+      const link = row.querySelector<HTMLAnchorElement>('[data-select-member]');
+      if (link) {
+        if (match) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      }
+    });
+
+    const avatar = document.querySelector<HTMLImageElement>('[data-detail-avatar]');
+    if (avatar) {
+      avatar.src = m.avatarUrl;
+      avatar.alt = `Profile photo of ${m.name} (@${m.handle})`;
+    }
+    const setText = (sel: string, txt: string) => {
+      const el = document.querySelector(sel);
+      if (el) el.textContent = txt;
+    };
+    setText('[data-detail-name]', `${m.name} (@${m.handle})`);
+    setText('[data-detail-role]', `${m.role} - ${m.location}`);
+    setText('[data-detail-stats]', `Public repos: ${m.publicRepos} | Followers: ${m.followers}`);
+    setText('[data-detail-bio]', m.bio);
+    setText('[data-nf-user]', `${m.handle}@${orgSlug}`);
+    setText('[data-nf-role]', m.role);
+    setText('[data-nf-loc]', m.location);
+    setText('[data-nf-repos]', String(m.publicRepos));
+    setText('[data-nf-os]', m.os);
+    setText('[data-nf-shell]', m.shell);
+    setText('[data-nf-editor]', m.editor);
+
+    const stackWrap = document.querySelector<HTMLElement>('[data-detail-stack]');
+    if (stackWrap) {
+      stackWrap.innerHTML = '';
+      for (const tech of m.stack) {
+        const span = document.createElement('span');
+        span.className = 'member-chip';
+        span.textContent = tech;
+        stackWrap.appendChild(span);
+      }
+    }
+
+    const ghLink = document.querySelector<HTMLAnchorElement>('[data-detail-github]');
+    if (ghLink) {
+      ghLink.href = m.githubUrl;
+      ghLink.textContent = `GitHub @${m.handle}`;
+    }
+    const webLink = document.querySelector<HTMLAnchorElement>('[data-detail-web]');
+    if (webLink) {
+      webLink.href = m.websiteUrl;
+    }
+
+    window.history.replaceState({}, '', `/members/${encodeURIComponent(m.handle)}`);
+  }
+
+  function applyFilterAndSort(): void {
+    if (!tbody) return;
+    const q = (grepInput?.value || '').trim().toLowerCase();
+    const rows = Array.from(tbody.querySelectorAll<HTMLTableRowElement>('[data-member-row]'));
+
+    rows.sort((a, b) => {
+      let cmp = 0;
+      if (currentSort === 'pid') {
+        cmp = Number(a.dataset.pid || 0) - Number(b.dataset.pid || 0);
+      } else if (currentSort === 'repos') {
+        cmp = Number(a.dataset.repos || 0) - Number(b.dataset.repos || 0);
+      } else {
+        cmp = (a.dataset.handle || '').localeCompare(b.dataset.handle || '');
+      }
+      return sortAsc ? cmp : -cmp;
+    });
+
+    let visibleCount = 0;
+    for (const row of rows) {
+      const hay = row.dataset.search || '';
+      const visible = !q || hay.includes(q);
+      row.hidden = !visible;
+      if (visible) visibleCount++;
+      tbody.appendChild(row);
+    }
+
+    if (emptyBox) {
+      emptyBox.hidden = visibleCount > 0;
+    }
+    if (summaryEl) {
+      const srcMatch = summaryEl.textContent?.match(/Source: \[[^\]]+\]/)?.[0] || 'Source: [live]';
+      summaryEl.textContent = `Tasks: ${rows.length} active (${visibleCount} shown) | Org: ${orgLogin} | ${srcMatch}`;
+    }
+  }
+
+  grepInput?.addEventListener('input', applyFilterAndSort);
+  resetBtn?.addEventListener('click', () => {
+    if (grepInput) grepInput.value = '';
+    applyFilterAndSort();
+    grepInput?.focus();
+  });
+
+  sortBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.sortKey as 'pid' | 'user' | 'repos';
+      if (currentSort === key) {
+        sortAsc = !sortAsc;
+      } else {
+        currentSort = key;
+        sortAsc = key !== 'repos';
+      }
+      sortBtns.forEach((other) => {
+        const active = other === btn;
+        other.classList.toggle('tmux-vkey--armed', active);
+        other.setAttribute('aria-pressed', active ? 'true' : 'false');
+        const label = other.dataset.sortKey?.toUpperCase() || '';
+        other.textContent = active ? `${label} ${sortAsc ? '↑' : '↓'}` : label;
+      });
+      applyFilterAndSort();
+    });
+  });
+
+  modeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.detailMode;
+      const isProfile = mode === 'profile';
+      modeBtns.forEach((other) => {
+        const active = other === btn;
+        other.classList.toggle('tmux-vkey--armed', active);
+        other.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      if (profileView) profileView.hidden = !isProfile;
+      if (neofetchView) neofetchView.hidden = isProfile;
+    });
+  });
+
+  document.querySelectorAll<HTMLAnchorElement>('[data-select-member]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      const handle = link.dataset.selectMember;
+      if (handle) selectMember(handle);
+    });
+  });
+</script>

@@ -1,0 +1,17 @@
+---
+import MembersWorkspace from '../../components/MembersWorkspace.astro';
+import TmuxShell from '../../components/TmuxShell.astro';
+import { ORG_CONFIG } from '../../data/org';
+import { getOrgMembers } from '../../lib/github';
+
+const membersData = await getOrgMembers();
+---
+
+<TmuxShell
+  title="Members"
+  description={`${ORG_CONFIG.name} maintainers and contributors displayed in htop and neofetch views.`}
+  activeWindow={1}
+  canonicalPath="/members"
+>
+  <MembersWorkspace members={membersData.members} source={membersData.source} />
+</TmuxShell>

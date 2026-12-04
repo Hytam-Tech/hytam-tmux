@@ -1,0 +1,17 @@
+---
+import CommunityDocPage from '../components/CommunityDocPage.astro';
+import TmuxShell from '../components/TmuxShell.astro';
+import { ORG_CONFIG } from '../data/org';
+import { getCommunityDoc } from '../lib/github';
+
+const doc = await getCommunityDoc('CONTRIBUTING');
+---
+
+<TmuxShell
+  title="Contribute"
+  description={`Pull request guidelines, code quality checks, and collaboration rules for ${ORG_CONFIG.fullName}.`}
+  activeWindow={5}
+  canonicalPath="/contribute"
+>
+  <CommunityDocPage docKind="CONTRIBUTING" doc={doc} />
+</TmuxShell>

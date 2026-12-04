@@ -1,0 +1,24 @@
+---
+import MembersWorkspace from '../../components/MembersWorkspace.astro';
+import TmuxShell from '../../components/TmuxShell.astro';
+import { ORG_CONFIG } from '../../data/org';
+import { getOrgMembers } from '../../lib/github';
+
+const { handle } = Astro.params;
+const membersData = await getOrgMembers();
+const selected = membersData.members.find((m) => m.handle.toLowerCase() === (handle || '').toLowerCase());
+const displayName = selected ? `${selected.name} (@${selected.handle})` : 'Members';
+---
+
+<TmuxShell
+  title={displayName}
+  description={`Maintainer profile for ${displayName} in the ${ORG_CONFIG.fullName} GitHub organization.`}
+  activeWindow={1}
+  canonicalPath={`/members/${handle || ''}`}
+>
+  <MembersWorkspace
+    members={membersData.members}
+    source={membersData.source}
+    selectedHandle={handle}
+  />
+</TmuxShell>

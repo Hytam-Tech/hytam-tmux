@@ -1,0 +1,148 @@
+---
+import { ORG_CONFIG, type ShowcaseItem } from '../data/org';
+
+interface Props {
+  diagramId: ShowcaseItem['diagramId'];
+  title: string;
+}
+
+const { diagramId, title } = Astro.props;
+---
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 640 480"
+  width="640"
+  height="480"
+  class="showcase-svg"
+  role="img"
+  aria-label={`Technical diagram for ${title}`}
+>
+  <rect x="0" y="0" width="640" height="480" fill="var(--bg-pane)" />
+  <rect x="20" y="20" width="600" height="440" fill="var(--bg-elevated)" stroke="var(--border)" stroke-width="2" />
+
+  {diagramId === 'tmux-hq' && (
+    <g>
+      <rect x="36" y="38" width="276" height="360" fill="var(--bg-pane)" stroke="var(--border-active)" stroke-width="2" />
+      <rect x="328" y="38" width="276" height="174" fill="var(--bg-pane)" stroke="var(--border)" stroke-width="2" />
+      <rect x="328" y="224" width="276" height="174" fill="var(--bg-pane)" stroke="var(--border)" stroke-width="2" />
+      <rect x="36" y="410" width="568" height="34" fill="var(--status-bg)" stroke="var(--border)" stroke-width="1.5" />
+      <rect x="44" y="416" width="84" height="22" fill="var(--session-bg)" />
+      <text x="54" y="431" fill="var(--session-fg)" font-size="12" font-weight="700" font-family="monospace">[{ORG_CONFIG.slug}]</text>
+      <text x="142" y="431" fill="var(--fg)" font-size="12" font-family="monospace">0:home  1:members  2:repos  3:about</text>
+      <text x="52" y="68" fill="var(--accent-2)" font-size="13" font-weight="700" font-family="monospace">pane 0: ssh hq@{ORG_CONFIG.host}</text>
+      <rect x="52" y="88" width="244" height="64" fill="var(--bg-elevated)" stroke="var(--border)" stroke-width="1" />
+      <text x="64" y="114" fill="var(--accent)" font-size="18" font-weight="700" font-family="monospace">{ORG_CONFIG.name} // HQ</text>
+      <text x="64" y="136" fill="var(--fg-muted)" font-size="12" font-family="monospace">Astro SSR + Pure CSS</text>
+      <rect x="52" y="172" width="180" height="12" fill="var(--accent-2)" opacity="0.85" />
+      <rect x="52" y="196" width="210" height="10" fill="var(--fg-muted)" opacity="0.65" />
+      <rect x="52" y="218" width="160" height="10" fill="var(--fg-muted)" opacity="0.5" />
+      <text x="344" y="68" fill="var(--ok)" font-size="13" font-weight="700" font-family="monospace">pane 1: htop -u {ORG_CONFIG.slug}</text>
+      <rect x="344" y="88" width="220" height="14" fill="var(--ok)" opacity="0.8" />
+      <rect x="344" y="114" width="176" height="14" fill="var(--accent-2)" opacity="0.7" />
+      <rect x="344" y="140" width="144" height="14" fill="var(--warn)" opacity="0.7" />
+      <text x="344" y="254" fill="var(--accent)" font-size="13" font-weight="700" font-family="monospace">pane 2: :theme / :vsplit</text>
+      <rect x="344" y="276" width="240" height="44" fill="var(--bg-elevated)" stroke="var(--border-active)" stroke-width="1.5" />
+      <text x="356" y="302" fill="var(--fg)" font-size="12" font-family="monospace">&gt; :theme obsidian-light [OK]</text>
+    </g>
+  )}
+
+  {diagramId === 'config-driven' && (
+    <g>
+      <text x="48" y="64" fill="var(--accent)" font-size="16" font-weight="700" font-family="monospace">Single-File Org Customization</text>
+      <rect x="48" y="96" width="220" height="320" fill="var(--bg-pane)" stroke="var(--border-active)" stroke-width="2" />
+      <text x="66" y="128" fill="var(--accent-2)" font-size="14" font-weight="700" font-family="monospace">src/data/org.ts</text>
+      <text x="66" y="160" fill="var(--fg)" font-size="12" font-family="monospace">ORG_CONFIG</text>
+      <text x="66" y="186" fill="var(--fg-muted)" font-size="12" font-family="monospace">TMUX_WINDOWS</text>
+      <text x="66" y="212" fill="var(--fg-muted)" font-size="12" font-family="monospace">CURATED_MEMBERS</text>
+      <text x="66" y="238" fill="var(--fg-muted)" font-size="12" font-family="monospace">ECOSYSTEM_REPOS</text>
+      <text x="66" y="264" fill="var(--fg-muted)" font-size="12" font-family="monospace">SHOWCASE_ITEMS</text>
+      <text x="66" y="290" fill="var(--fg-muted)" font-size="12" font-family="monospace">DEFAULT_DOCS</text>
+      <rect x="66" y="326" width="184" height="28" fill="var(--session-bg)" />
+      <text x="78" y="345" fill="var(--session-fg)" font-size="12" font-weight="700" font-family="monospace">1 Config -&gt; All Pages</text>
+
+      <line x1="268" y1="156" x2="332" y2="130" stroke="var(--accent)" stroke-width="2" />
+      <line x1="268" y1="246" x2="332" y2="246" stroke="var(--ok)" stroke-width="2" />
+      <line x1="268" y1="336" x2="332" y2="362" stroke="var(--accent-2)" stroke-width="2" />
+
+      <rect x="332" y="96" width="260" height="90" fill="var(--bg-pane)" stroke="var(--border)" stroke-width="2" />
+      <text x="352" y="130" fill="var(--ok)" font-size="13" font-weight="700" font-family="monospace">6 Tmux Windows</text>
+      <text x="352" y="156" fill="var(--fg-muted)" font-size="12" font-family="monospace">home, members, repos, docs</text>
+
+      <rect x="332" y="206" width="260" height="90" fill="var(--bg-pane)" stroke="var(--border)" stroke-width="2" />
+      <text x="352" y="240" fill="var(--accent-2)" font-size="13" font-weight="700" font-family="monospace">Live GitHub Sync</text>
+      <text x="352" y="266" fill="var(--fg-muted)" font-size="12" font-family="monospace">orgs/{ORG_CONFIG.login} + fallback</text>
+
+      <rect x="332" y="316" width="260" height="100" fill="var(--bg-pane)" stroke="var(--border)" stroke-width="2" />
+      <text x="352" y="350" fill="var(--warn)" font-size="13" font-weight="700" font-family="monospace">Env Overrides</text>
+      <text x="352" y="376" fill="var(--fg-muted)" font-size="12" font-family="monospace">GITHUB_ORG, GITHUB_TOKEN,</text>
+      <text x="352" y="396" fill="var(--fg-muted)" font-size="12" font-family="monospace">PUBLIC_SITE_URL</text>
+    </g>
+  )}
+
+  {diagramId === 'tokens' && (
+    <g>
+      <text x="48" y="64" fill="var(--accent)" font-size="16" font-weight="700" font-family="monospace">WCAG AA Theme Matrix (4.5:1 Text / 3.0:1 UI)</text>
+      <rect x="48" y="88" width="168" height="160" fill="#0d0b14" stroke="#b794ff" stroke-width="2" />
+      <text x="64" y="118" fill="#f3f0fa" font-size="13" font-weight="700" font-family="monospace">obsidian</text>
+      <rect x="64" y="138" width="136" height="18" fill="#b794ff" />
+      <text x="72" y="151" fill="#0a0810" font-size="11" font-weight="700" font-family="monospace">22/22 PASS</text>
+      <text x="64" y="226" fill="#b1a8c9" font-size="11" font-family="monospace">Dark Default</text>
+
+      <rect x="236" y="88" width="168" height="160" fill="#ffffff" stroke="#5b21b6" stroke-width="2" />
+      <text x="252" y="118" fill="#161224" font-size="13" font-weight="700" font-family="monospace">obsidian-light</text>
+      <rect x="252" y="138" width="136" height="18" fill="#5b21b6" />
+      <text x="260" y="151" fill="#ffffff" font-size="11" font-weight="700" font-family="monospace">22/22 PASS</text>
+      <text x="252" y="226" fill="#4e4566" font-size="11" font-family="monospace">Light Toggle</text>
+
+      <rect x="424" y="88" width="168" height="160" fill="#1a1b26" stroke="#8ab4ff" stroke-width="2" />
+      <text x="440" y="118" fill="#d5defa" font-size="13" font-weight="700" font-family="monospace">tokyo-night</text>
+      <rect x="440" y="138" width="136" height="18" fill="#9ece6a" />
+      <text x="448" y="151" fill="#15161e" font-size="11" font-weight="700" font-family="monospace">22/22 PASS</text>
+      <text x="440" y="226" fill="#a7b2db" font-size="11" font-family="monospace">Terminal</text>
+
+      <rect x="48" y="268" width="168" height="160" fill="#282828" stroke="#fe9642" stroke-width="2" />
+      <text x="64" y="298" fill="#ebdbb2" font-size="13" font-weight="700" font-family="monospace">gruvbox</text>
+      <rect x="64" y="318" width="136" height="18" fill="#b8bb26" />
+      <text x="72" y="331" fill="#1d2021" font-size="11" font-weight="700" font-family="monospace">22/22 PASS</text>
+
+      <rect x="236" y="268" width="168" height="160" fill="#1e1e2e" stroke="#cba6f7" stroke-width="2" />
+      <text x="252" y="298" fill="#cdd6f4" font-size="13" font-weight="700" font-family="monospace">catppuccin</text>
+      <rect x="252" y="318" width="136" height="18" fill="#a6e3a1" />
+      <text x="260" y="331" fill="#11111b" font-size="11" font-weight="700" font-family="monospace">22/22 PASS</text>
+
+      <rect x="424" y="268" width="168" height="160" fill="#222430" stroke="#ff8ad4" stroke-width="2" />
+      <text x="440" y="298" fill="#f8f8f2" font-size="13" font-weight="700" font-family="monospace">dracula</text>
+      <rect x="440" y="318" width="136" height="18" fill="#50fa7b" />
+      <text x="448" y="331" fill="#191a23" font-size="11" font-weight="700" font-family="monospace">22/22 PASS</text>
+    </g>
+  )}
+
+  {diagramId === 'github-sync' && (
+    <g>
+      <text x="48" y="64" fill="var(--accent)" font-size="16" font-weight="700" font-family="monospace">Server-Side GitHub Sync Pipeline</text>
+      <rect x="48" y="106" width="150" height="110" fill="var(--bg-pane)" stroke="var(--border-active)" stroke-width="2" />
+      <text x="66" y="144" fill="var(--accent-2)" font-size="14" font-weight="700" font-family="monospace">Astro SSR</text>
+      <text x="66" y="170" fill="var(--fg-muted)" font-size="12" font-family="monospace">/repos</text>
+      <text x="66" y="190" fill="var(--fg-muted)" font-size="12" font-family="monospace">/api/github</text>
+
+      <line x1="198" y1="161" x2="245" y2="161" stroke="var(--accent)" stroke-width="2.5" />
+      <rect x="245" y="106" width="150" height="110" fill="var(--bg-pane)" stroke="var(--ok)" stroke-width="2" />
+      <text x="263" y="144" fill="var(--ok)" font-size="14" font-weight="700" font-family="monospace">TTL Cache</text>
+      <text x="263" y="170" fill="var(--fg-muted)" font-size="12" font-family="monospace">5m Memory</text>
+      <text x="263" y="190" fill="var(--fg-muted)" font-size="12" font-family="monospace">5m Edge CDN</text>
+
+      <line x1="395" y1="161" x2="442" y2="161" stroke="var(--accent)" stroke-width="2.5" />
+      <rect x="442" y="106" width="150" height="110" fill="var(--bg-pane)" stroke="var(--warn)" stroke-width="2" />
+      <text x="460" y="144" fill="var(--warn)" font-size="14" font-weight="700" font-family="monospace">GitHub REST</text>
+      <text x="460" y="170" fill="var(--fg-muted)" font-size="12" font-family="monospace">orgs/{ORG_CONFIG.login}</text>
+      <text x="460" y="190" fill="var(--fg-muted)" font-size="12" font-family="monospace">+ Fallback</text>
+
+      <rect x="48" y="264" width="544" height="150" fill="var(--bg-pane)" stroke="var(--border)" stroke-width="2" />
+      <text x="68" y="298" fill="var(--accent-2)" font-size="13" font-weight="700" font-family="monospace">GET /api/github.json?fresh=1</text>
+      <text x="68" y="330" fill="var(--fg)" font-size="12" font-family="monospace">source: "live" | "cached" | "curated"</text>
+      <text x="68" y="356" fill="var(--fg-muted)" font-size="12" font-family="monospace">rateLimit telemetry + graceful fallback</text>
+      <text x="68" y="382" fill="var(--ok)" font-size="12" font-family="monospace">[ OK ] Zero client token leakage</text>
+    </g>
+  )}
+</svg>
