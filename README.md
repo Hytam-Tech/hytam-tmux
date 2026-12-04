@@ -12,30 +12,44 @@
 ![6 WCAG AA Themes](https://img.shields.io/badge/Themes-6%20WCAG%20AA-5eead4?style=flat-square&labelColor=0d0b14)
 [![MIT License](https://img.shields.io/badge/License-MIT-b794ff?style=flat-square&labelColor=0d0b14)](LICENSE)
 
-[Use this template](https://github.com/Hytam-Tech/hytam-tmux/generate) · [Deploy with Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FHytam-Tech%2Fhytam-tmux&env=GITHUB_ORG,PUBLIC_SITE_URL&envDescription=Target%20GitHub%20organization%20login%20and%20public%20site%20URL) · [Quick Start](#quick-start) · [Live API Shape](#github-sync-and-caching)
+[Use this template](https://github.com/Hytam-Tech/hytam-tmux/generate) · [Deploy with Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FHytam-Tech%2Fhytam-tmux&env=GITHUB_ORG,PUBLIC_SITE_URL&envDescription=Target%20GitHub%20organization%20login%20and%20public%20site%20URL) · [Preview](#preview) · [Quick Start](#quick-start) · [Live API Shape](#github-sync-and-caching)
 
 </div>
 
 ---
 
-## Terminal Workspace Preview
+## Preview
 
-```text
-+--------------------------------------------------+------------------------------------+
-| guest@hytam:~$ ssh hq@hytam.dev                  | pane 1: /repos                     |
-|                                                  |                                    |
-| ██╗  ██╗██╗   ██╗████████╗ █████╗ ███╗   ███╗    | 2026-12-05  Hytam-Tech/hytam-tmux  |
-| ██║  ██║╚██╗ ██╔╝╚══██╔══╝██╔══██╗████╗ ████║    | [Astro] [bootstrap] ★ 0            |
-| ███████║ ╚████╔╝    ██║   ███████║██╔████╔██║    |                                    |
-| ██╔══██║  ╚██╔╝     ██║   ██╔══██║██║╚██╔╝██║    | ---------------------------------- |
-| ██║  ██║   ██║      ██║   ██║  ██║██║ ╚═╝ ██║    | pane 1: htop -u hytam-team         |
-| ╚═╝  ╚═╝   ╚═╝      ╚═╝   ╚═╝  ╚═╝╚═╝     ╚═╝    | PID   USER             REPOS       |
-| ┌─ hytam status                                  | 1001  maintainer-one   8           |
-|   org: github.com/Hytam-Tech | [ OK ] open       | 1002  core-contributor 5           |
-+--------------------------------------------------+------------------------------------+
-| [hytam]  0:home  1:members  2:repos  3:about  4:showcase  5:contribute   [ ^B ] [:] [?] |
-+-----------------------------------------------------------------------------------------+
-```
+![hytam-tmux home workspace in Obsidian Violet theme](docs/screenshots/home-obsidian.png)
+
+Full-viewport `0:home` workspace in the default `obsidian` theme with live GitHub organization stats, keyboard shortcut hints, and a built-in terminal overview card.
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/split-pane.png" alt="Split panes with Ctrl+B % loading 2:repos beside 0:home" />
+      <br />
+      <sub><strong>Split panes (<code>Ctrl+B %</code>)</strong> loading live <code>Hytam-Tech</code> repositories in <code>pane 1</code></sub>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/members-htop.png" alt="Members directory in htop and neofetch views" />
+      <br />
+      <sub><strong>Members directory (<code>1:members</code>)</strong> in <code>htop</code> and <code>neofetch</code> views</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/showcase-light.png" alt="Showcase catalog in obsidian-light theme" />
+      <br />
+      <sub><strong>Showcase catalog (<code>4:showcase</code>)</strong> in the <code>obsidian-light</code> theme</sub>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/command-palette.png" alt="Command palette over 2:repos in tokyo-night theme" />
+      <br />
+      <sub><strong>Command palette (<code>:</code>)</strong> over <code>2:repos</code> in the <code>tokyo-night</code> theme</sub>
+    </td>
+  </tr>
+</table>
 
 The workspace renders full-viewport with keyboard-driven split panes, a native `<dialog>` command palette (`:`), and a shortcut/theme drawer (`?`), backed by server-rendered Astro routes that work even without client JavaScript.
 
@@ -191,6 +205,7 @@ Inspect live sync state and remaining GitHub API quota at `/api/github.json?fres
 ```text
 hytam-tmux/
 ├── .github/workflows/deploy.yml   # CI check (astro check + build) and optional Vercel production deploy
+├── docs/screenshots/              # Live README preview screenshots
 ├── public/
 │   ├── avatar-placeholder.svg     # Local fallback avatar for curated member cards
 │   └── favicon.svg                # Tmux split-pane favicon

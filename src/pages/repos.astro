@@ -5,6 +5,7 @@ import { getOrgRepos } from '../lib/github';
 
 const reposData = await getOrgRepos();
 const initialScope = reposData.repos.length > 0 ? 'org' : 'all';
+const initialRepos = initialScope === 'org' ? reposData.repos : [...reposData.repos, ...reposData.ecosystemRepos];
 const allLanguages = Array.from(
   new Set([...reposData.repos, ...reposData.ecosystemRepos].map((r) => r.language)),
 );
@@ -86,9 +87,13 @@ const allLanguages = Array.from(
     </div>
 
     <p class="repos-status-line" role="status" aria-live="polite" data-repos-status>
-      <span data-repos-count></span>
+      <span data-repos-count>
+        Showing {initialRepos.length} {initialRepos.length === 1 ? 'repository' : 'repositories'} (scope: {initialScope === 'org' ? `org:${ORG_CONFIG.login}` : 'all:ecosystem'})
+      </span>
       <span class="source-badge" data-repos-source>[{reposData.source}]</span>
-      <span class="tmux-muted tabular-nums" data-repos-updated></span>
+      <span class="tmux-muted tabular-nums" data-repos-updated>
+        synced: {reposData.fetchedAt.slice(0, 19).replace('T', ' ')} UTC
+      </span>
     </p>
 
     <div class="repo-state-box" data-repos-loading hidden>
@@ -116,7 +121,30 @@ const allLanguages = Array.from(
       </div>
     </div>
 
-    <ul class="repo-log-list" data-repo-log-list></ul>
+    <ul class="repo-log-list" data-repo-log-list>
+      {initialRepos.map((repo) => (
+        <li class="repo-log-item">
+          <div class="repo-head">
+            <span class="repo-date tabular-nums">{repo.updatedAt.slice(0, 10)}</span>
+            <a href={repo.htmlUrl} target="_blank" rel="noopener noreferrer" class="repo-name">
+              {repo.fullName}
+            </a>
+            <span class="member-chip">{repo.language}</span>
+            <span class="member-chip">[{repo.scope}]</span>
+            <span class="repo-stars tabular-nums">★ {repo.stargazersCount}</span>
+          </div>
+          <p class="repo-desc">{repo.description}</p>
+          {repo.homepageUrl && (
+            <p class="repo-desc">
+              Demo:{' '}
+              <a href={repo.homepageUrl} target="_blank" rel="noopener noreferrer">
+                {repo.homepageUrl}
+              </a>
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
     <ul class="repo-tree-list" data-repo-tree-list hidden></ul>
 
     <script
